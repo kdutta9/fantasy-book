@@ -163,6 +163,10 @@
         {
           "since": 6,
           "name": "Need RB HMU"
+        },
+        {
+          "since": 12,
+          "name": "Perc Thuggins"
         }
       ]
     },
