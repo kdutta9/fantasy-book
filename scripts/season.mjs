@@ -51,13 +51,13 @@ export function assertBracketShape(bracket, playoffTeams) {
 
 // Six seeds → the six places they finish in, resolved on three fresh weekly
 // draws rather than on season points: a playoff game is a football game.
-// The consolation ladder runs the identical shape over the six seeds that
-// missed, so its last slot is the league's last place — which is what THE BUS
-// STOP settles on (§6.3).
+// Through week 12 the consolation ladder ran the identical shape over the six
+// seeds that missed, and its last slot was priced as the league's last place.
+// That was the wrong bracket: from week 13 last place comes off playToiletBowl.
 // Four seats: 1v4 and 2v3, then winners for the top slot and losers for the
 // bottom one — the shape Sleeper's own four-team losers bracket describes.
-function playFour(seeds, rounds) {
-  const beats = (round, a, b) => (rounds[round][a] >= rounds[round][b] ? [a, b] : [b, a]);
+function playFour(seeds, rounds, sign = 1) {
+  const beats = (round, a, b) => (sign * rounds[round][a] >= sign * rounds[round][b] ? [a, b] : [b, a]);
   const [w14, l14] = beats(0, seeds[0], seeds[3]);
   const [w23, l23] = beats(0, seeds[1], seeds[2]);
   const [first, second] = beats(1, w14, w23);
@@ -65,11 +65,21 @@ function playFour(seeds, rounds) {
   return [first, second, third, fourth];
 }
 
-const playLadder = (seeds, rounds) =>
-  seeds.length === 6 ? playBracket(seeds, rounds) : playFour(seeds, rounds);
+const playLadder = (seeds, rounds, sign = 1) =>
+  seeds.length === 6 ? playBracket(seeds, rounds, sign) : playFour(seeds, rounds, sign);
 
-function playBracket(seeds, rounds) {
-  const beats = (round, a, b) => (rounds[round][a] >= rounds[round][b] ? [a, b] : [b, a]);
+// Sleeper's TOILET BOWL, which is what all three leagues' last-place punishments
+// actually settle on (Kunal, 2026-12-02). It is the same bracket turned upside
+// down: seeds reversed, so the 11 and 12 seeds take the byes, and the LOSER of
+// each game advances. Run as the ordinary bracket over reversed seeds with every
+// comparison flipped, its "champion" is the league's last place. Six seats:
+// 7v10 and 8v9, losers meet 12 and 11, and the loser of the final is last; a 7
+// seed has to lose three straight to get there. Four seats: 7v10 and 8v9, losers
+// play for last. Returned best-to-worst like playLadder, so places 7… line up.
+export const playToiletBowl = (seeds, rounds) => playLadder([...seeds].reverse(), rounds, -1).reverse();
+
+function playBracket(seeds, rounds, sign = 1) {
+  const beats = (round, a, b) => (sign * rounds[round][a] >= sign * rounds[round][b] ? [a, b] : [b, a]);
   const [w36, l36] = beats(0, seeds[2], seeds[5]);
   const [w45, l45] = beats(0, seeds[3], seeds[4]);
   const [wTop, lTop] = beats(1, seeds[0], w45);
@@ -90,6 +100,7 @@ export function simulateSeason({
   record, // roster_id → { wins, points } already banked before `week`
   week, // the week being previewed
   throughWeek, // last regular-season week (14 in both leagues)
+  toiletBowl = false, // last place off Sleeper's toilet bowl, not the winners-advance ladder
   bracket,
   playoffTeams,
   sims,
@@ -169,7 +180,7 @@ export function simulateSeason({
     for (let r = 0; r < PLAYOFF_ROUNDS; r++) for (let t = 0; t < n; t++) playoffRounds[r][t] = drawTeam(form[t], rng);
     const finish = [
       ...playBracket([...order.slice(0, 6)], playoffRounds),
-      ...playLadder([...order.slice(6)], playoffRounds),
+      ...(toiletBowl ? playToiletBowl : playLadder)([...order.slice(6)], playoffRounds),
     ];
 
     for (let p = 0; p < finish.length; p++) acc.place[finish[p]][p + 1]++;

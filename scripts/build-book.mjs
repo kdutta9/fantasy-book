@@ -45,6 +45,10 @@ const WAIVER_FILL_SINCE_WEEK = 3;
 // it still had Kirk Cousins, a starter projected 17.2, as a 2.2-a-game backup.
 // Weeks 1–8 were posted against the season files and stay that way.
 const ROS_FROM_WEEKLY_SINCE_WEEK = 9;
+// Last place settles on Sleeper's toilet bowl (losers advance, 11 and 12 seeds
+// bye), not the winners-advance ladder every sheet through week 12 was posted on.
+// Kunal caught it in week 13 (2026-12-02); weeks 1–12 keep the prices they posted.
+const TOILET_BOWL_SINCE_WEEK = 13;
 
 export function buildBook({ leagueId, week, sims = SIMS }) {
   const config = readJson(P.leagueConfigPath(leagueId));
@@ -117,6 +121,7 @@ export function buildBook({ leagueId, week, sims = SIMS }) {
     record: bankedRecord(rosters),
     week,
     throughWeek,
+    toiletBowl: week >= TOILET_BOWL_SINCE_WEEK,
     bracket,
     playoffTeams: league.settings.playoff_teams,
     sims,
