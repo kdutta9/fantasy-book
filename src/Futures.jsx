@@ -117,7 +117,9 @@ function TheInterest({ sheet, Panel }) {
           <span>
             <span className="fb-headline-label">{money(interest.now)}</span>
             <span className="fb-headline-copy">
-              accrued on {money(interest.principal)} over {interest.days} of {interest.totalDays} days ·{" "}
+              {money(interest.credited)} credited by the bank on {money(interest.principal)} deposited, plus{" "}
+              {money(interest.now - interest.credited)} accrued since the last statement · day {interest.days} of{" "}
+              {interest.totalDays} ·{" "}
               {interest.settled ? "final" : `${money(interest.atPayout)} if it runs to payout`}
             </span>
           </span>

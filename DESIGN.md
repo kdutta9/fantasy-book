@@ -466,7 +466,7 @@ punishment), and **WIN TOTALS** (a line per seat, not a ranking).
 | **Championship** | $450 | Its own board. The headline. |
 | 2nd exactly | $100 | Money column. |
 | 3rd exactly | $50 | Money column — the buy-in back. |
-| **4th exactly — "THE INTEREST"** | ≈ **$8.75** | Money column, plus its own live-ticking panel. The funniest line on either sheet: you are playing for the interest. |
+| **4th exactly — "THE INTEREST"** | ≈ **$5.31** | Money column, plus its own live-ticking panel. The funniest line on either sheet: you are playing for the interest. |
 | Make playoffs, bye, points title | — | Columns in the table. Never their own ladders. |
 | Season win totals | — | Its own board — a line, not a ranking. |
 
@@ -474,9 +474,16 @@ punishment), and **WIN TOTALS** (a line per seat, not a ranking).
 `config/leagues/nicks.json → stakes.hysa`:
 
 ```
-prize = principal × ((1 + apy)^(days_elapsed / 365) − 1)
-      = 600 × (1.045^(120/365) − 1) = $8.75   for 2026-09-01 → 2026-12-30
+prize = Σ credits on the SoFi statements (the bank's word, through the last statement)
+      + balance × ((1 + apy)^(days_since_last_statement / 365) − 1)
 ```
+
+`hysa` is a ledger: `deposits` ($450 on 2026-09-15, $150 on 2026-10-15) and month-end
+`credits` copied off the statements. The original lump-sum model ($600 from 2026-09-01 at
+4.50%) said $6.55 at 2026-11-30 against the bank's $3.70: the pot went in late and in two
+pieces, and the vault earns 3.30% (what the Oct and Nov credits imply), not the headline
+rate. Corrected 2026-12-06 and backdated onto every Nick's sheet — `stakes` only, no price
+moved. Add each new credit as it posts.
 
 Render it live and let it tick up week over week. It is a genuinely great running joke and
 it costs four lines of code.
