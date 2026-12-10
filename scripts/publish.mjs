@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // One-command ship (DESIGN.md §8.1). Run after `npm run refresh`:
 //
-//   npm run publish
+//   npm run publish -- --message "Post week 14 lines and prose for all three books"
+//
+// --message is the commit message for both repos: the source commit and the
+// kdutta.com deploy commit (via DEPLOY_MESSAGE, which `npm run deploy` reads).
+// Without it the source commit lists the sheets posted and the deploy commit
+// falls back to the generic "Deploy: fantasy sportsbook".
 //
 // 1. Refuses to ship if check-frozen is red or the tests fail. A sheet that has
 //    repriced itself must never reach the site — that is the whole point of the
@@ -15,6 +20,9 @@
 
 import { execFileSync, execSync } from "node:child_process";
 import { ROOT } from "./lib/paths.mjs";
+import { option } from "./lib/args.mjs";
+
+const message = option("--message", null);
 
 const run = (cmd) => execSync(cmd, { cwd: ROOT, stdio: "inherit" });
 const capture = (cmd) => execSync(cmd, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -39,7 +47,7 @@ if (status) {
     .map((line) => line.slice(3).match(/public\/data\/books\/([^/]+)\/w(\d+)\.json$/))
     .filter(Boolean)
     .map(([, id, week]) => `${id} w${week}`);
-  const subject = sheets.length ? `Post ${sheets.join(", ")}` : "Update fantasy book data";
+  const subject = message ?? (sheets.length ? `Post ${sheets.join(", ")}` : "Update fantasy book data");
   console.log(`\n→ Committing: "${subject}"`);
   run("git add -A");
   execFileSync("git", ["commit", "-m", subject], { cwd: ROOT, stdio: "inherit" });
@@ -49,5 +57,9 @@ if (status) {
 }
 
 console.log("\n→ Building and deploying the live site…");
-run("npm run deploy");
+execSync("npm run deploy", {
+  cwd: ROOT,
+  stdio: "inherit",
+  env: message ? { ...process.env, DEPLOY_MESSAGE: message } : process.env,
+});
 console.log("\n✓ Published — source committed and site deployed to kdutta.com/fantasy.");

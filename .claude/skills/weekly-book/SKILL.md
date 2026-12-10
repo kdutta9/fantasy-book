@@ -64,3 +64,6 @@ Rules:
 Start the `dev` preview, load `?book=<id>` for each league, check for console errors, and
 confirm the lede and a matchup blurb render. Then list the open TODO(kunal) items. Don't
 publish or commit until Kunal says so; `npm run publish` commits straight to main.
+When he does, pass a normal commit message describing what changed:
+`npm run publish -- --message "Post week 14 lines and prose for all three books"`. It is used
+for the source commit and the kdutta.com deploy commit alike.

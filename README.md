@@ -79,8 +79,12 @@ Tuesday or Wednesday morning ET. **Sheet W settles week W−1 and previews week 
 ```bash
 npm run refresh          # pull Sleeper, build every league
 npm run notes -- --week <W>   # scaffold the week's prose, then write it
-npm run publish          # guards, commit, build, deploy to kdutta.com/fantasy
+npm run publish -- --message "Post week 14 lines and prose"   # guards, commit, build, deploy
 ```
+
+`--message` is the commit message for both the source repo and the kdutta.com deploy. Leave
+it off and the source commit lists the sheets posted while the deploy says only
+`Deploy: fantasy sportsbook`. A bare `npm run deploy` takes it as `DEPLOY_MESSAGE=...`.
 
 The settling half is automatic. `pull` fetches the final scores for every week already
 played into `leagues/<id>/results/w<N>.json` — written once, never re-fetched, and carrying
