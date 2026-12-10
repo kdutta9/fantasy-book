@@ -135,6 +135,9 @@ if (!only || only === "dkenasty") {
   const won = (o, a, b) => o.sc[a] > o.sc[b];
   const tankHolds = (o) => !won(o, CHRIS, KUNAL) || (won(o, KEEYAN, BURNES) && won(o, ETHAN, LAUR));
   const po = (o, r) => o.order.slice(0, 6).includes(r);
+  const pickOf = (o, r) => sim.ids.length - o.order.indexOf(r);
+  const pickIs = (r, n) => pct(out, (o) => pickOf(o, r) === n);
+  const pick1 = (r) => pickIs(r, 1);
   report("dkenasty", sim, [
     "THE TENDERLOIN BOWL",
     ["Chris beats Kunal and ruins his own tank", k.beats(CHRIS, KUNAL)],
@@ -167,7 +170,26 @@ if (!only || only === "dkenasty") {
     ["Round one: Kunal vs BCJ", k.pairing(KUNAL, BCJ)],
     ["Round one: Kunal vs Rohan", k.pairing(KUNAL, ROHAN)],
     ["Ethan beats Laur", k.beats(ETHAN, LAUR)],
+    // Rookie draft: linear, reverse regular-season standings, wins then PF
+    // (w11 receipts: 2026's 1.01 was Besnoy at 4-10; PF tiebreak confirmed by
+    // Kunal 2026-12-10). o.order is exactly that standings order, so a seat's
+    // pick is 12 minus its index. 2027 R1 ownership (Sleeper GET traded_picks,
+    // 2026-12-10): Lane's → Besnoy · Burnes's → Rohan · Kunal's → Keeyan ·
+    // Laur's → Keeyan · the Rat's → Chris. Everyone else owns his own.
+    "THE DRAFT BOARD",
+    ["Chris gets the 1.01", pick1(CHRIS)],
+    ["Ethan gets the 1.01", pick1(ETHAN)],
+    ["Keeyan gets the 1.01", pick1(KEEYAN)],
+    ["Ethan picks 1.02", pickIs(ETHAN, 2)],
+    ["Keeyan picks 1.03", pickIs(KEEYAN, 3)],
+    ["Every tanker loses: Chris, Ethan and Keeyan all lose", pct(out, (o) => !won(o, CHRIS, KUNAL) && !won(o, ETHAN, LAUR) && !won(o, KEEYAN, BURNES))],
+    ["Chris holds the 1.01 and the 1.04 (the Rat's pick)", pct(out, (o) => pickOf(o, CHRIS) === 1 && pickOf(o, GARRETT) === 4)],
+    ["Rohan's pick from Burnes is the 1.04", pickIs(BURNES, 4)],
+    ["Besnoy's pick from Lane is the 1.04", pickIs(LANE, 4)],
+    ["The Rat's pick, owned by Chris, is the 1.06", pickIs(GARRETT, 6)],
+    ["Keeyan's pick from Kunal is the 1.09", pickIs(KUNAL, 9)],
   ], [
+    `DRAFT slots (pick: share): ${[CHRIS, ETHAN, KEEYAN, BURNES, GARRETT, LANE, KUNAL, BESNOY, BCJ, ROHAN].map((r) => `r${r} ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `${n}:${(pickIs(r, n) * 100).toFixed(1)}`).filter((x) => !x.endsWith(":0.0")).join(" ")}`).join(" | ")}`,
     `wk14: Laur–Ethan (7-10), Rohan–BCJ (11-6), Tal–Rat (2-8), Besnoy–Lane (12-1), Kunal–Chris (5-9), Burnes–Keeyan (4-3).`,
     `Chris 1.01 if he loses: ${fair(pct(out, (o) => !won(o, CHRIS, KUNAL)))}; if he wins, needs Keeyan AND Ethan to win.`,
     `Kunal PO given a loss: ${fair(pct(out, (o) => !won(o, KUNAL, CHRIS) && po(o, KUNAL)) / pct(out, (o) => !won(o, KUNAL, CHRIS)))}`,
