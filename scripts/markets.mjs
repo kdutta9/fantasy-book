@@ -16,7 +16,7 @@ const pct = (x) => Math.round(x * 1000) / 10;
 // --- §6.1 Weekly matchup lines — the core product ---------------------------
 // The favourite is whichever side the sim likes, not whichever Sleeper listed
 // first, so the spread always reads as a negative number beside a name.
-export function matchupBoard({ pairings, scores, sims, seatOf, projectionOf }) {
+export function matchupBoard({ pairings, scores, sims, seatOf, projectionOf, roundOf = () => null }) {
   return pairings.map(([x, y]) => {
     const pX = probBeats(scores.get(x), scores.get(y), sims);
     const [a, b] = pX >= 0.5 ? [x, y] : [y, x];
@@ -32,7 +32,11 @@ export function matchupBoard({ pairings, scores, sims, seatOf, projectionOf }) {
     const edge = half(median(margin)); // the favourite's median margin of victory
     const totalLine = half(median(total));
 
+    // Playoff weeks only: which bracket game this is. Spread in conditionally so
+    // every regular-season sheet keeps its bytes.
+    const round = roundOf(a, b);
     return {
+      ...(round ? { round } : {}),
       a: seatOf(a),
       b: seatOf(b),
       moneyline: { pA: pct(pA), a: price(pA, MARGIN.twoWay), b: price(1 - pA, MARGIN.twoWay) },

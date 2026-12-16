@@ -218,6 +218,8 @@ body { margin: 0; background: #0B0B0E; }
 }
 .fb-match-head span:not(:first-child), .fb-match > .fb-cell { text-align: center; }
 .fb-seats { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fb-round { font-size: 9px; letter-spacing: 0.22em; font-weight: 700; color: #C9A24B; }
+.fb-round.toilet { color: rgba(237,232,218,0.4); }
 .fb-seat { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .fb-seat-name {
   font-family: 'Anton', sans-serif; font-size: 16px; letter-spacing: 0.03em;

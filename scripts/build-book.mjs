@@ -15,6 +15,10 @@
 //   public/data/leagues/<id>/results/w<W-1>.json
 //   public/data/leagues/<id>/weeks/w<W-1>.json
 //
+// plus, in the playoffs, the results of every playoff round already played:
+//
+//   public/data/leagues/<id>/results/w<playoff_week_start…W-1>.json
+//
 // and nothing else. No other league's data, no clock, no network. That is what
 // makes check-frozen a real test rather than a ritual: rebuild, compare bytes.
 //
@@ -28,7 +32,7 @@ import { disclosuresFor, sourcesLine } from "./lib/disclosures.mjs";
 import { seedFor } from "./lib/rng.mjs";
 import { latestSince } from "./lib/pricing.mjs";
 import { fillFromWaivers, optimalLineup, projectedPoints, tallyExtremes } from "./engine.mjs";
-import { simulateSeason } from "./season.mjs";
+import { assertSeedsMatchLiveBracket, simulateSeason } from "./season.mjs";
 import { crossoverBlock, matchupBoard, punishmentBoard, seasonBoard } from "./markets.mjs";
 import { settleWeek } from "./settle.mjs";
 import { option } from "./lib/args.mjs";
@@ -50,7 +54,9 @@ const ROS_FROM_WEEKLY_SINCE_WEEK = 9;
 // Kunal caught it in week 13 (2026-12-02); weeks 1–12 keep the prices they posted.
 const TOILET_BOWL_SINCE_WEEK = 13;
 
-export function buildBook({ leagueId, week, sims = SIMS }) {
+// `onSeason` is for scripts/props only: it sees every simulated season and
+// changes nothing the sheet prints. Never pass it from the pipeline.
+export function buildBook({ leagueId, week, sims = SIMS, onSeason = null }) {
   const config = readJson(P.leagueConfigPath(leagueId));
   const variance = readJson(P.configPath("variance.json"));
   const seasonVariance = readJson(P.configPath("season-variance.json"));
@@ -110,6 +116,33 @@ export function buildBook({ leagueId, week, sims = SIMS }) {
 
   const rosterIds = rosters.map((r) => r.roster_id).sort((a, b) => a - b);
   const seed = seedFor(leagueId, week);
+
+  // From the first playoff week the card is the bracket, not Sleeper's matchup
+  // rows (which still pair every seat, byes included). Nothing before week 15
+  // reaches this branch, so no posted sheet moves.
+  const playoffStart = league.settings.playoff_week_start;
+  const playoffRound = week >= playoffStart ? week - playoffStart : null;
+  let pairings = matchups;
+  let roundOf = () => null;
+  const playedRounds = [];
+  if (playoffRound != null) {
+    const record = bankedRecord(rosters);
+    const order = [...rosterIds].sort(
+      (a, b) => record.get(b).wins - record.get(a).wins || record.get(b).points - record.get(a).points || a - b
+    );
+    assertSeedsMatchLiveBracket(order, snapshot.bracket, league.settings.playoff_teams);
+    const games = [
+      ...snapshot.bracket.winners.map((g) => ({ ...g, label: winnersLabel(g) })),
+      ...snapshot.bracket.losers.map((g) => ({ ...g, label: toiletLabel(g) })),
+    ].filter((g) => g.r === playoffRound + 1 && g.t1 != null && g.t2 != null);
+    pairings = games.map((g) => [g.t1, g.t2]);
+    const labels = new Map(games.map((g) => [[g.t1, g.t2].sort((a, b) => a - b).join("-"), g.label]));
+    roundOf = (a, b) => labels.get([a, b].sort((x, y) => x - y).join("-")) ?? null;
+    for (let r = 0; r < playoffRound; r++) {
+      const res = readJson(P.leagueResultsFile(leagueId, playoffStart + r));
+      playedRounds.push(new Map(res.rosters.map((x) => [x.rosterId, x.points])));
+    }
+  }
   const throughWeek = Math.max(...Object.keys(schedule.weeks).map(Number));
   const { current: scores, acc } = simulateSeason({
     rosterIds,
@@ -124,6 +157,9 @@ export function buildBook({ leagueId, week, sims = SIMS }) {
     toiletBowl: week >= TOILET_BOWL_SINCE_WEEK,
     bracket,
     playoffTeams: league.settings.playoff_teams,
+    playoffRound,
+    playedRounds,
+    onSeason,
     sims,
     seed,
   });
@@ -172,7 +208,7 @@ export function buildBook({ leagueId, week, sims = SIMS }) {
       overrides: Object.values(overrides).map(({ player, was, pts, note }) => ({ player, was, pts, note })),
       disclosures: disclosuresFor({ waiverFill }),
     },
-    matchups: matchupBoard({ pairings: matchups, scores, sims, seatOf, projectionOf }),
+    matchups: matchupBoard({ pairings, scores, sims, seatOf, projectionOf, roundOf }),
     punishment: {
       weekly: punishment.low,
       paired: punishment.paired,
@@ -256,6 +292,14 @@ function settlePriorWeek({ leagueId, week, seatOf }) {
 //
 // At week 1 every field is zero, so this changes nothing about an already-posted
 // opening sheet — which is why it needs no `since` gate.
+// Card labels for a bracket game. Sleeper's `p` marks a placement game; the
+// losers bracket here is the toilet bowl, where the LOSER advances and its final
+// decides last place.
+const winnersLabel = (g) =>
+  g.p === 1 ? "CHAMPIONSHIP" : g.p === 3 ? "THIRD-PLACE GAME" : g.p === 5 ? "FIFTH-PLACE GAME" : g.r === 1 ? "QUARTERFINAL" : "SEMIFINAL";
+const toiletLabel = (g) =>
+  g.p === 1 ? "TOILET BOWL FINAL" : g.p ? "CONSOLATION" : g.r === 1 ? "TOILET BOWL · ROUND 1" : "TOILET BOWL · SEMIFINAL";
+
 const bankedRecord = (rosters) =>
   new Map(
     rosters.map((r) => [

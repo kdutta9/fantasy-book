@@ -224,11 +224,18 @@ async function pullLeagueWeek({ id, config, league, week, season, playersDate, p
     log(`${id}: schedule (weeks 1-${REGULAR_SEASON_WEEKS}) + bracket structure`);
   }
 
-  const [users, rosters, matchups] = await Promise.all([
+  // From the first playoff week Sleeper's own matchup rows stop being the games:
+  // they still pair all twelve seats, bye teams included. The games are the
+  // bracket, and by now it carries real teams, so the live bracket is frozen into
+  // this week's snapshot like the rosters are. Earlier snapshots never had it.
+  const playoffs = week >= (league.settings?.playoff_week_start ?? Infinity);
+  const [users, rosters, matchups, winners, losers] = await Promise.all([
     sleeper.fetchUsers(sleeperId),
     sleeper.fetchRosters(sleeperId),
     sleeper.fetchMatchups(sleeperId, week),
+    ...(playoffs ? [sleeper.fetchBracket(sleeperId, "winners"), sleeper.fetchBracket(sleeperId, "losers")] : []),
   ]);
+  const liveGame = ({ m, r, t1, t2, w, l, p }) => ({ m, r, t1, t2, w, l, ...(p ? { p } : {}) });
 
   // One file is the complete league-side input for one sheet — league settings
   // included, so a mid-season scoring change cannot retroactively reprice an
@@ -266,6 +273,7 @@ async function pullLeagueWeek({ id, config, league, week, season, playersDate, p
       }))
       .sort((a, b) => a.roster_id - b.roster_id),
     matchups: pairings(matchups),
+    ...(playoffs ? { bracket: { winners: winners.map(liveGame), losers: losers.map(liveGame) } } : {}),
   });
   log(`${id}: week ${week} rosters + matchups`);
 }

@@ -90,6 +90,26 @@ function playBracket(seeds, rounds, sign = 1) {
   return [first, second, third, fourth, fifth, sixth];
 }
 
+// From the first playoff week the bracket has real teams in it, and they must be
+// the seeds this sim derives from the banked record (wins, then points-for). If
+// Sleeper ever seeds on something else — a head-to-head tiebreak, a manual edit —
+// every title price is wrong, so fail rather than price it. `order` is roster ids,
+// best seed first. Toilet bowl: 7v10 and 8v9 in round 1 either way; with six
+// seats the 11 and 12 seeds take the byes.
+const sameGame = (g, a, b) => g && new Set([g.t1, g.t2]).size === 2 && [a, b].every((x) => x === g.t1 || x === g.t2);
+export function assertSeedsMatchLiveBracket(order, live, playoffTeams) {
+  const W = (m) => live.winners.find((g) => g.m === m);
+  const L = (m) => live.losers.find((g) => g.m === m);
+  const s = (k) => order[k - 1];
+  const out = order.length - playoffTeams;
+  const ok =
+    W(3)?.t1 === s(1) && W(4)?.t1 === s(2) && sameGame(W(1), s(4), s(5)) && sameGame(W(2), s(3), s(6)) &&
+    (out === 6
+      ? sameGame(L(1), s(8), s(9)) && sameGame(L(2), s(7), s(10)) && L(3)?.t1 === s(12) && L(4)?.t1 === s(11)
+      : sameGame(L(1), s(7), s(10)) && sameGame(L(2), s(8), s(9)));
+  if (!ok) throw new Error(`Sleeper's live bracket does not match seeds on wins then points-for (${order.join(",")})`);
+}
+
 export function simulateSeason({
   rosterIds,
   weekLineups, // roster_id → this week's lineup, off this week's projection
@@ -103,6 +123,9 @@ export function simulateSeason({
   toiletBowl = false, // last place off Sleeper's toilet bowl, not the winners-advance ladder
   bracket,
   playoffTeams,
+  playoffRound = null, // 0-indexed round being previewed, from the first playoff week; null before
+  playedRounds = [], // roster_id → real points, one Map per playoff round already played
+  onSeason = null, // props only: (finish, rounds) per sim, positions not ids; buffers are reused
   sims,
   seed,
 }) {
@@ -177,12 +200,22 @@ export function simulateSeason({
     for (let t = 0; t < n; t++) order[t] = t;
     order.sort((a, b) => wins[b] - wins[a] || points[b] - points[a] || a - b);
 
-    for (let r = 0; r < PLAYOFF_ROUNDS; r++) for (let t = 0; t < n; t++) playoffRounds[r][t] = drawTeam(form[t], rng);
+    // A played round is banked at its real scores; the round being previewed is
+    // drawn off this week's lineups and IS the card, exactly as a regular week's
+    // draw is; later rounds run on season form.
+    for (let r = 0; r < PLAYOFF_ROUNDS; r++) {
+      for (let t = 0; t < n; t++) {
+        if (r < (playoffRound ?? 0)) playoffRounds[r][t] = playedRounds[r].get(rosterIds[t]) ?? 0;
+        else if (r === playoffRound) playoffRounds[r][t] = current[t][s] = drawTeam(thisWeek[t], rng);
+        else playoffRounds[r][t] = drawTeam(form[t], rng);
+      }
+    }
     const finish = [
       ...playBracket([...order.slice(0, 6)], playoffRounds),
       ...(toiletBowl ? playToiletBowl : playLadder)([...order.slice(6)], playoffRounds),
     ];
 
+    if (onSeason) onSeason(finish, playoffRounds);
     for (let p = 0; p < finish.length; p++) acc.place[finish[p]][p + 1]++;
     for (let r = 0; r < 6; r++) acc.playoffs[order[r]]++;
     acc.bye[order[0]]++;

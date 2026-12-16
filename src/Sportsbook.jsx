@@ -369,6 +369,7 @@ function Matchup({ m, prev, note }) {
   return (
     <div className={note ? "fb-match noted" : "fb-match"}>
       <div className="fb-seats">
+        {m.round && <span className={m.round.startsWith("TOILET") || m.round === "CONSOLATION" ? "fb-round toilet" : "fb-round"}>{m.round}</span>}
         <Seat seat={m.a} proj={m.projected.a} fav />
         <Seat seat={m.b} proj={m.projected.b} />
       </div>
