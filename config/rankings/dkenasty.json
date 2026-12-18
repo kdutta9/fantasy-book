@@ -1,0 +1,17 @@
+{
+  "_note": "Display names for the all-time rankings page (npm run rankings). Keyed by roster id, which is stable across DKEnasty's seasons. A missing id falls back to the Sleeper handle.",
+  "names": {
+    "1": "Lane",
+    "2": "Tal",
+    "3": "Keeyan",
+    "4": "Burnes",
+    "5": "Kunal",
+    "6": "Jacob",
+    "7": "Sam",
+    "8": "Garrett",
+    "9": "Chris",
+    "10": "Ethan",
+    "11": "Rohan",
+    "12": "Besnoy"
+  }
+}

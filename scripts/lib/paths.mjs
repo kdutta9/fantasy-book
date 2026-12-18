@@ -16,6 +16,11 @@ export const leagueWeekFile = (id, week) => join(leagueDir(id), "weeks", `w${wee
 // re-fetched, and carrying no timestamp — a settled week is immutable, and an
 // input that moved would reprice the sheet that settles it.
 export const leagueResultsFile = (id, week) => join(leagueDir(id), "results", `w${week}.json`);
+// One league season's history, from the league and its `previous_league_id`
+// chain: records, regular-season weekly points and the winners bracket. A season
+// Sleeper marks complete is written once and never re-fetched, like a results
+// file; only a season still in progress is pulled again.
+export const leagueHistoryFile = (id, season) => join(leagueDir(id), "history", `${season}.json`);
 
 const projDir = (season) => join(DATA, "projections", String(season));
 export const projFile = (season, week) => join(projDir(season), `w${week}.json`);

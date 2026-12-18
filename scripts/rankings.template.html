@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f2efe9;--card:#fff;--fg:#1b2030;--muted:#6b7084;--accent:#b17a20;--accent-soft:rgba(177,122,32,.12);
+  --pos:#1e7a3c;--neg:#c03030;--border:#d8d4cc;--track:#e2dfd8;--alt:rgba(0,0,0,.025);
+  --c0:#1b2030;--c1:#b17a20;--c2:#2a6ab8;--c3:#3a8a5a;--c4:#7a5aa0;--live:#2a6ab8;--bonus:#9aa0b0;
+  --display:'Oswald','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif;--cond:'Barlow Condensed','Arial Narrow',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1118;--card:#181d2a;--fg:#e4e0d6;--muted:#8890a4;--accent:#d4952b;--accent-soft:rgba(212,149,43,.14);
+  --pos:#4aaa68;--neg:#e05858;--border:#282e3e;--track:#242838;--alt:rgba(255,255,255,.03);
+  --c0:#c9c4b8;--c1:#d4952b;--c2:#5a9ae0;--c3:#50b878;--c4:#a080c8;--live:#5a9ae0;--bonus:#5c6478;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 20px 80px}
+.kicker{font:600 12px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font:600 44px/1.05 var(--display);margin:6px 0 12px;letter-spacing:.01em;text-transform:uppercase}
+h2{font:600 22px var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 4px}
+.lede{font-size:17px;max-width:720px;color:var(--fg)}
+.sub{color:var(--muted);font-size:13px}
+.section{margin-top:44px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font:600 11px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even){background:var(--alt)}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.c{text-align:center}
+.rank{font:600 22px var(--display);width:40px;color:var(--muted)}
+tr.top .rank{color:var(--accent)}
+.mgr{font-weight:700;font-size:16px}
+.team{color:var(--muted);font-size:12px}
+.score{font:600 20px var(--display);font-variant-numeric:tabular-nums}
+.bar{position:relative;height:14px;background:var(--track);border-radius:3px;min-width:200px;display:flex;overflow:hidden}
+.bar span{height:100%}
+.bar .neg{position:absolute;top:0;height:100%;background:var(--neg);opacity:.55}
+.chips{display:flex;gap:4px}
+.chip{font:600 11px var(--cond);letter-spacing:.04em;text-transform:uppercase;padding:3px 6px;border-radius:4px;border:1px solid var(--border);color:var(--muted);min-width:56px;text-align:center;white-space:nowrap}
+.chip.champ{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.final{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.chip.semi{border-color:var(--fg);color:var(--fg)}
+.chip.r1{color:var(--fg)}
+.chip.live{border-color:var(--live);color:var(--live);border-style:dashed}
+.chip.miss{opacity:.55}
+.chip small{display:block;font-size:9px;opacity:.8;letter-spacing:.06em}
+.pos{color:var(--pos)}.negc{color:var(--neg)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.hide-sm{display:none}h1{font-size:34px}}
+.notes{padding:18px 22px}
+.notes p{margin:0 0 12px}
+.notes p:last-child{margin:0}
+.notes b{font-weight:700}
+.alt td,.alt th{padding:7px 10px}
+.moved-up{color:var(--pos)}.moved-down{color:var(--neg)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker" id="kicker"></div>
+  <h1>All-Time Rankings</h1>
+  <p class="lede" id="lede"></p>
+  <p class="sub" id="meta"></p>
+
+  <div class="section">
+    <h2>The table</h2>
+    <div class="legend" id="legend"></div>
+    <div class="card scroll">
+      <table id="main">
+        <thead><tr>
+          <th></th><th>Manager</th><th class="r">Score</th><th></th>
+          <th id="season-head"></th>
+          <th class="r">Record</th><th class="r hide-sm">All-play</th><th class="r hide-sm" title="Actual wins minus wins expected from all-play">Luck</th><th class="r hide-sm">PF</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section grid">
+    <div>
+      <h2>What the table says</h2>
+      <div class="card notes" id="notes"></div>
+    </div>
+    <div id="swing-wrap">
+      <h2>What this postseason can change</h2>
+      <p class="sub" style="margin-top:0">Each __LIVE_SEASON__ playoff team's score after a first-round exit and after a title. Every other score is final.</p>
+      <div class="card">
+        <table class="alt" id="swing">
+          <thead><tr><th>Manager</th><th class="r">Title odds</th><th class="r">Floor</th><th class="r">If champion</th><th class="r">Best rank</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Does the ranking depend on the weights?</h2>
+    <p class="sub" style="margin-top:0">The same twelve teams ranked four other ways. A rank that holds across the playoff-based columns comes from results; a rank that only appears in the record columns comes from the regular season.</p>
+    <div class="card scroll">
+      <table class="alt" id="alt">
+        <thead><tr><th>Manager</th><th class="c">This ranking</th><th class="c">Playoffs only</th><th class="c">Regular season ×4</th><th class="c">H2H record</th><th class="c">All-play</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>How it's scored</h2>
+    <div class="card notes">
+      <p><b>Title equity per season.</b> Champion 1.0 · lost the final 0.5 · lost a semifinal 0.25 · lost in round one 1/__PLAYOFF_TEAMS__ · missed the playoffs 0. Each number is roughly a team's share of the pot at the point it went out, treating every playoff game as a coin flip. A bye team that loses its semifinal gets 0.25, the same as a team that won a round-one game and then lost. The third-place game is ignored.</p>
+      <p id="live-method"><b>__LIVE_SEASON__.</b> The playoffs had started when this was built, so each team's __LIVE_SEASON__ entry is its championship probability from the week __LIVE_WEEK__ sheet. Byes and seeding are already priced in. Teams that missed the playoffs score 0.</p>
+      <p><b>Regular-season bonus.</b> (all-play win % − .500) × 0.5 per season. All-play scores each week against every other team, so it removes schedule luck. It is kept small on purpose: a .700 all-play season earns +0.10, less than a single first-round exit.</p>
+      <p><b>What this measures.</b> It is a résumé, not a skill rating. With three seasons and six playoff spots a year, one title moves a team more than everything else combined. That suits a winner-take-all league, but it also means the order can change quickly.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = __DATA__;
+const fmt = (x, d = 2) => x.toFixed(d);
+const pct = x => (x * 1000).toFixed(0).padStart(3, '0').replace(/^/, '.');
+const LABEL = { champ: 'Champion', final: 'Final', semi: 'Semi', r1: 'Rd 1', miss: 'Missed', live: 'Alive' };
+const rows = DATA.rows;
+const maxScore = Math.max(...rows.map(t => t.score));
+const minScore = Math.min(...rows.map(t => t.score));
+const span = maxScore - Math.min(0, minScore);
+
+const S = DATA.state;
+const colorOf = Object.fromEntries(DATA.seasons.map((y, i) => [y, S.live && y === S.live.season ? 'var(--live)' : `var(--c${i % 5})`]));
+const span3 = DATA.seasons.length > 1 ? `${DATA.seasons[0]}–${DATA.seasons.at(-1)}` : `${DATA.seasons[0]}`;
+const last = DATA.seasons.at(-1);
+document.getElementById('kicker').textContent = `${DATA.league} · ${span3} · ${S.live ? `Before the ${last} playoffs` : `Through the ${last} final`}`;
+document.getElementById('lede').textContent =
+  `The league pays one seat, so each team gets credit for how much of a title it had reached. A ring is 1.0, a lost final 0.5, a lost semifinal 0.25 (third place counts no more than fourth) and a first-round exit 1/${S.playoffTeams}.` +
+  (S.live ? ` For ${S.live.season}, still in progress, each team's title odds from the week ${S.live.week} book stand in for its finish.` : '') +
+  ` Regular-season play adds a small tiebreaker based on all-play record.`;
+document.getElementById('legend').innerHTML = DATA.seasons.map((y, i) =>
+  `<span><i style="background:${colorOf[y]}"></i>${y}${i === 0 ? ' title equity' : ''}${S.live && y === S.live.season ? ' (live title odds)' : ''}</span>`).join('') +
+  `<span><i style="background:var(--bonus)"></i>Regular-season bonus</span><span><i style="background:var(--neg);opacity:.55"></i>Below-.500 all-play penalty</span>`;
+document.getElementById('season-head').textContent = DATA.seasons.join(' · ');
+if (!S.live) { const sw = document.getElementById('swing-wrap'); sw.parentElement.style.gridTemplateColumns = '1fr'; sw.remove(); document.getElementById('live-method').remove(); }
+document.getElementById('meta').textContent =
+  `Sleeper league history for ${DATA.seasons.join(', ')}. Regular season is weeks 1–${S.regularSeasonWeeks} each year.` +
+  (S.live ? ` Live odds are from the posted week ${S.live.week} sheet.` : '');
+
+const tb = document.querySelector('#main tbody');
+for (const t of rows) {
+  const segs = t.seasons.map(s => `<span style="width:${(s.eq / span) * 100}%;background:${colorOf[s.season]}" title="${s.season}: ${fmt(s.eq, 3)}"></span>`).join('');
+  const bonus = t.bonus > 0 ? `<span style="width:${(t.bonus / span) * 100}%;background:var(--bonus)" title="Reg-season bonus +${fmt(t.bonus, 3)}"></span>` : '';
+  const neg = t.bonus < 0 ? `<span class="neg" style="left:${(Math.max(0, t.equity + t.bonus) / span) * 100}%;width:${(-t.bonus / span) * 100}%" title="Reg-season ${fmt(t.bonus, 3)}"></span>` : '';
+  const chips = t.seasons.map(s => {
+    const sub = s.result === 'live' ? `${(s.liveOdds * 100).toFixed(1)}%` : `${s.w}-${s.l}`;
+    return `<div class="chip ${s.result}" title="${s.season} · ${s.w}-${s.l} · all-play ${pct(s.apPct)}">${LABEL[s.result]}<small>${sub}</small></div>`;
+  }).join('');
+  const luckCls = t.luck > 0.5 ? 'pos' : t.luck < -0.5 ? 'negc' : '';
+  tb.insertAdjacentHTML('beforeend', `<tr class="${t.rank === 1 ? 'top' : ''}">
+    <td class="rank">${t.rank}</td>
+    <td><div class="mgr">${t.name}</div><div class="team">${t.team}</div></td>
+    <td class="r score">${fmt(t.score)}</td>
+    <td><div class="bar">${neg}${segs}${bonus}</div></td>
+    <td><div class="chips">${chips}</div></td>
+    <td class="r">${t.wins}-${t.losses}</td>
+    <td class="r hide-sm">${pct(t.apPct)}</td>
+    <td class="r hide-sm ${luckCls}">${t.luck > 0 ? '+' : ''}${fmt(t.luck, 1)}</td>
+    <td class="r hide-sm">${Math.round(t.pf).toLocaleString()}</td>
+  </tr>`);
+}
+
+// postseason swing
+const sw = document.querySelector('#swing tbody');
+for (const t of rows.filter(r => r.swing).sort((a, b) => b.swing.odds - a.swing.odds)) {
+  const w = t.swing;
+  sw.insertAdjacentHTML('beforeend', `<tr><td><b>${t.name}</b></td><td class="r">${(w.odds * 100).toFixed(1)}%</td><td class="r">${fmt(w.floor)}</td><td class="r">${fmt(w.ceiling)}</td><td class="r">${w.bestRank}</td></tr>`);
+}
+
+// alternative rankings
+const at = document.querySelector('#alt tbody');
+const cell = (r, base) => {
+  const d = base - r;
+  const cls = d > 0 ? 'moved-up' : d < 0 ? 'moved-down' : '';
+  return `<td class="c ${cls}">${r}${d ? ` <span class="sub">(${d > 0 ? '+' : ''}${d})</span>` : ''}</td>`;
+};
+for (const t of rows) {
+  at.insertAdjacentHTML('beforeend', `<tr><td><b>${t.name}</b></td><td class="c"><b>${t.rank}</b></td>${cell(t.alt.noBonus, t.rank)}${cell(t.alt.bonusX4, t.rank)}${cell(t.alt.record, t.rank)}${cell(t.alt.allplay, t.rank)}</tr>`);
+}
+
+document.getElementById('notes').innerHTML = DATA.notes.map(n => `<p>${n}</p>`).join('');
+</script>
+</body>
+</html>
