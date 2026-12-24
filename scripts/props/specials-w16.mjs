@@ -160,7 +160,7 @@ const RUN = {
     const nabs = (o, x, y) => Math.abs(b.gap(o, x, y));
     const kobe = d.starters(KOBE);
     report("nicks", b, [
-      "THE THREE GHOSTS OF FONCK",
+      "THE THREE GHOSTS OF CHRISTMAS FONCK",
       ["Ghost of Christmas Past: Josh Jacobs outscores Jalen Coker", d.pr((i) => d.pts("Josh Jacobs")[i] > d.pts("Jalen Coker")[i])],
       ["Jacobs scores 20 on Christmas Day, for a team that's already out", d.pr((i) => d.pts("Josh Jacobs")[i] >= 20)],
       ["Ghost of Christmas Present: Brock Bowers outscores Jalen Coker", d.pr((i) => d.pts("Brock Bowers")[i] > d.pts("Jalen Coker")[i])],
