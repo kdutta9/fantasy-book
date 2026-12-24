@@ -33,7 +33,13 @@ export function settleWeek({ week, sheet, results, snapshot, players, seatOf }) 
 
   const matchups = sheet.matchups.map((m) => settleMatchup(m, pointsOf, rename));
   const scored = [...pointsOf].map(([rosterId, points]) => ({ ...seatOf(rosterId), points }));
-  const ranked = [...scored].sort((a, b) => b.points - a.points);
+  // A playoff bye has no game, so that seat's lineup and score mean nothing and
+  // are never graded (Kunal, 2026-12-24). Every seat has a game in the regular
+  // season, so this changes no sheet before week 16. That includes the punishment
+  // boards: week 15 posted them with all twelve seats in the field, and the house
+  // ruled afterwards that a bye can neither sing nor pick.
+  const hadGame = new Set(sheet.matchups.flatMap((m) => [m.a.rosterId, m.b.rosterId]));
+  const ranked = scored.filter((s) => hadGame.has(s.rosterId)).sort((a, b) => b.points - a.points);
 
   return {
     week,
@@ -51,10 +57,11 @@ export function settleWeek({ week, sheet, results, snapshot, players, seatOf }) 
     },
     // §5.4's measured bias, finally measurable: every line on the sheet assumed
     // an optimal lineup, and nobody sets one.
-    bench: benchBoard({ results, snapshot, players, seatOf }),
+    bench: benchBoard({ results, snapshot, players, seatOf }).filter((r) => hadGame.has(r.rosterId)),
     // A seat's own projection was its line's whole input, so beating it or
     // missing it explains the week better than the final score does.
     versus: scored
+      .filter((s) => hadGame.has(s.rosterId))
       .map((s) => ({ ...s, projected: projectedOf.get(s.rosterId) ?? null }))
       .filter((s) => s.projected != null)
       .map((s) => ({ ...s, diff: round(s.points - s.projected) }))

@@ -45,6 +45,13 @@ for (const path in FILES) {
 
 export const loadNote = (league, week) => notes.get(`${league}/w${week}`) ?? null;
 
+// The theme of the newest week anybody has written, for the lobby.
+export function latestTheme() {
+  const weekOf = (k) => Number(k.split("/w")[1]);
+  const newest = Math.max(...[...notes.keys()].map(weekOf));
+  return [...notes].find(([k, n]) => weekOf(k) === newest && n.meta.theme)?.[1].meta.theme ?? null;
+}
+
 // A note is frontmatter plus `## <slot>` sections. Anything before the first
 // heading is the lede, because that is what everyone writes first anyway.
 export function parseNote(raw) {

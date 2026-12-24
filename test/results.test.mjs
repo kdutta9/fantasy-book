@@ -38,12 +38,15 @@ test("an empty slot or an unscored starter is not a reversal", () => {
 for (const leagueId of allLeagueIds()) {
   for (let week = 2; existsSync(P.leagueWeekFile(leagueId, week)); week++) {
     if (!existsSync(P.leagueResultsFile(leagueId, week - 1))) continue;
-    test(`${leagueId}: results through week ${week - 1} reconcile with Sleeper's standings`, () => {
+    test(`${leagueId}: regular-season results through week ${week - 1} reconcile with Sleeper's standings`, () => {
       // W-L exactly. Points to within a point rather than a cent: a Sleeper stat
       // correction can land after an earlier results file was frozen, and that
       // is disclosed, not a bug. A misattributed starter is ten-plus points.
+      // Sleeper's standings stop at the last regular-season week, so playoff
+      // results have nothing to reconcile against and are left out of the tally.
+      const { playoff_week_start: playoffStart } = readJson(P.leagueWeekFile(leagueId, week)).league.settings;
       const totals = new Map();
-      for (let w = 1; w < week; w++) {
+      for (let w = 1; w < Math.min(week, playoffStart); w++) {
         const byMatchup = new Map();
         for (const r of readJson(P.leagueResultsFile(leagueId, w)).rosters) {
           const t = totals.get(r.rosterId) ?? { wins: 0, losses: 0, ties: 0, points: 0 };
@@ -73,6 +76,18 @@ for (const leagueId of allLeagueIds()) {
           `roster ${roster.roster_id}: results sum to ${ours.points.toFixed(2)}, Sleeper says ${official.toFixed(2)}`
         );
       }
+    });
+  }
+}
+
+// A team on a playoff bye has no game, so the sheet never grades its lineup.
+for (const leagueId of allLeagueIds()) {
+  for (let week = 2; existsSync(P.bookFile(leagueId, week)); week++) {
+    const { settled } = readJson(P.bookFile(leagueId, week));
+    if (!settled) continue;
+    test(`${leagueId} w${week}: only seats that had a game are graded, sing or pick`, () => {
+      const hadGame = new Set(settled.matchups.flatMap((m) => [m.a.rosterId, m.b.rosterId]));
+      for (const row of [...settled.bench, ...settled.versus, settled.high, settled.low]) assert.ok(hadGame.has(row.rosterId), row.team);
     });
   }
 }

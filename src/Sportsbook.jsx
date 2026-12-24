@@ -4,7 +4,8 @@ import { PriceMove } from "./movement";
 import Futures from "./Futures";
 import Settled from "./Settled";
 import { Markdown } from "./markdown";
-import { loadNote, matchupNote, slot } from "./notes";
+import Christmas from "./Christmas";
+import { latestTheme, loadNote, matchupNote, slot } from "./notes";
 
 // `?book=<id>` → that league's sheet, `?book` → the lobby. This view only
 // renders the JSON; every number on it was priced by scripts/build-book.mjs from
@@ -36,11 +37,17 @@ export default function Sportsbook({ bookId, week, view }) {
     };
   }, [bookId, week]);
 
+  // A week can dress the page through its note; the lobby wears the newest one.
+  const open = state.sheets?.[cur];
+  const theme = bookId ? open && loadNote(open.id, open.week)?.meta.theme : latestTheme();
+  const christmas = theme === "christmas";
+
   return (
-    <div className="book-root">
+    <div className={christmas ? "book-root christmas" : "book-root"}>
       <div className="bk-backbar">
         <a className="bk-back" href="?book">← The lobby</a>
       </div>
+      {christmas && <Christmas />}
       <div className="book-wrap">
         {state.status === "loading" && <p className="state-msg">Opening the book…</p>}
         {state.status === "error" && (
