@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build the all-time rankings page for one league from its committed history
-// (npm run history) and, while a season's playoffs are running, that league's own
-// book sheet for the first playoff week.
+// (npm run history) and, while a season's playoffs are running, that league's
+// latest book sheet.
 //
 //   npm run rankings -- --league dkenasty
 //   npm run rankings -- --league dkenasty --out /some/path.html
@@ -15,7 +15,7 @@ import { dirname } from "node:path";
 import { readJson, readJsonIf } from "./lib/json.mjs";
 import * as P from "./lib/paths.mjs";
 import { option } from "./lib/args.mjs";
-import { notes, score } from "./lib/rankings.mjs";
+import { notes, roundsPlayed, score } from "./lib/rankings.mjs";
 
 const leagueId = option("--league");
 if (!leagueId) throw new Error("--league <id> is required, e.g. --league dkenasty");
@@ -40,19 +40,23 @@ const weeks = readdirSync(P.bookDir(leagueId))
 const latestSheet = readJson(P.bookFile(leagueId, Math.max(...weeks)));
 const teams = Object.fromEntries(championship(latestSheet).map((r) => [r.rosterId, r.team.trim()]));
 
-// A season in progress is scored at the title odds posted before its playoffs
-// began, so the page does not move with every half-played round.
+// A team still alive is scored at its expected finish from the league's latest
+// sheet. That sheet has to postdate every round already played, or a team that
+// has since been knocked out would still carry title odds it no longer has.
 let live = null;
-let liveOdds = null;
+let liveDist = null;
 if (current.status !== "complete") {
-  const week = current.playoffWeekStart;
-  const file = P.bookFile(leagueId, week);
-  if (!existsSync(file)) throw new Error(`${current.season} is in progress and there is no week ${week} sheet to take title odds from`);
-  liveOdds = Object.fromEntries(championship(readJson(file)).map((r) => [r.rosterId, r.pct / 100]));
-  live = { season: current.season, week };
+  const played = roundsPlayed(current);
+  const needed = current.playoffWeekStart + played;
+  const week = Math.max(...weeks);
+  if (week < needed) {
+    throw new Error(`${current.season}: ${played} playoff round(s) played, so odds must come from the week ${needed} sheet or later; the latest is week ${week}. Post it first.`);
+  }
+  liveDist = Object.fromEntries(latestSheet.futures.standings.map((r) => [r.rosterId, r.dist]));
+  live = { season: current.season, week, roundsPlayed: played };
 }
 
-const rows = score(seasons, { liveOdds, names: rankingsConfig.names ?? {}, teams });
+const rows = score(seasons, { liveDist, names: rankingsConfig.names ?? {}, teams });
 const data = {
   league: config.displayName,
   seasons: seasons.map((s) => s.season),
@@ -70,6 +74,6 @@ const html = template
   .replace("__DATA__", () => JSON.stringify(data));
 writeFileSync(out, html);
 
-console.log(`rankings: ${leagueId} — ${live ? `${live.season} in progress, odds from week ${live.week}` : "all seasons complete"}`);
+console.log(`rankings: ${leagueId} — ${live ? `${live.season} in progress after ${live.roundsPlayed} playoff round(s), odds from week ${live.week}` : "all seasons complete"}`);
 for (const t of rows) console.log(`  ${String(t.rank).padStart(2)}  ${t.name.padEnd(10)} ${t.score.toFixed(3)}`);
 console.log(`→ ${out}`);

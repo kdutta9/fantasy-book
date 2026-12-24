@@ -6,13 +6,27 @@
 // champion holds the pot (1.0), the beaten finalist was one coin flip from it
 // (0.5), a beaten semifinalist two (0.25), and a first-round loser was one of
 // `playoffTeams` live tickets (1 / playoffTeams). The third-place game is ignored,
-// because it pays nothing. A season still in progress is scored at each playoff
-// team's title probability from the book instead.
+// because it pays nothing.
+//
+// A team still alive in a season's playoffs is scored at its EXPECTED equity:
+// the book's probability of each finishing place times that place's value. Title
+// odds alone are not enough, because they score a live team below the 1 /
+// playoffTeams every playoff team has already banked (Jacob's 2026 read 0.027
+// pre-playoffs, under the 0.167 a first-round loser keeps).
 
 export const AP_WEIGHT = 0.5; // a .700 all-play season is worth +0.10, under one first-round exit
 
 export const equityFor = (result, playoffTeams) =>
   ({ champ: 1, final: 0.5, semi: 0.25, r1: 1 / playoffTeams, miss: 0 })[result];
+
+// Finishing place (1-based) → equity. Places 3–4 are the beaten semifinalists
+// and every place after that a first-round loser.
+export const placeEquity = (place, playoffTeams) =>
+  place === 1 ? 1 : place === 2 ? 0.5 : place <= 4 ? 0.25 : place <= playoffTeams ? 1 / playoffTeams : 0;
+
+// dist: the book's finishing-place probabilities, in percent, place 1 first.
+export const expectedEquity = (dist, playoffTeams) =>
+  dist.reduce((sum, pct, i) => sum + (pct / 100) * placeEquity(i + 1, playoffTeams), 0);
 
 // Every team's regular-season score against every other team's, week by week.
 // A tie on points counts half.
@@ -44,28 +58,41 @@ export function playoffTeams(winners) {
   return teams;
 }
 
-// rosterId → champ | final | semi | r1 | miss, or `live` for a playoff team in a
-// season whose final has not been played.
+// The championship-path matches: everything but the placement games.
+const titleMatches = (winners) => winners.filter((m) => !m.p || m.p === 1);
+
+// How many title rounds have been played to the end.
+export function roundsPlayed(season) {
+  const byRound = Object.groupBy(titleMatches(season.winners), (m) => m.r);
+  let n = 0;
+  for (const r of Object.keys(byRound).map(Number).sort((a, b) => a - b)) {
+    if (byRound[r].every((m) => m.w)) n = r;
+    else break;
+  }
+  return n;
+}
+
+// rosterId → champ | final | semi | r1 | miss, or `live` for a playoff team that
+// has not yet lost. Read off whatever of the bracket has been played, so a team
+// knocked out in round one is settled even while the final is still to come.
 export function finishes(season) {
   const inPlayoffs = playoffTeams(season.winners);
-  const final = season.winners.find((m) => m.p === 1);
+  const matches = titleMatches(season.winners);
+  const finalRound = Math.max(...matches.map((m) => m.r));
   const out = {};
-  for (const r of season.rosters) out[r.rosterId] = inPlayoffs.has(r.rosterId) ? "r1" : "miss";
-  if (season.status !== "complete" || !final?.w) {
-    for (const id of inPlayoffs) out[id] = "live";
-    return out;
+  for (const r of season.rosters) out[r.rosterId] = inPlayoffs.has(r.rosterId) ? "live" : "miss";
+  for (const m of matches) {
+    if (!m.w) continue;
+    out[m.l] = m.r === finalRound ? "final" : m.r === finalRound - 1 ? "semi" : "r1";
+    if (m.r === finalRound) out[m.w] = "champ";
   }
-  // The semifinals are the last non-placement round before the final.
-  const semis = season.winners.filter((m) => m.r === final.r - 1 && !m.p);
-  for (const m of semis) out[m.t1] = out[m.t2] = "semi";
-  out[final.w] = "champ";
-  out[final.l] = "final";
   return out;
 }
 
-// seasons: history files, oldest first. liveOdds: rosterId → title probability
-// (0–1) for the season in progress, or null when every season is complete.
-export function score(seasons, { liveOdds = null, names = {}, teams = {} } = {}) {
+// seasons: history files, oldest first. liveDist: rosterId → finishing-place
+// probabilities (percent) for the season in progress, or null when every
+// season is complete.
+export function score(seasons, { liveDist = null, names = {}, teams = {} } = {}) {
   const T = {};
   for (const season of seasons) {
     const ap = allPlay(season);
@@ -78,13 +105,19 @@ export function score(seasons, { liveOdds = null, names = {}, teams = {} } = {})
         wins: 0, losses: 0, apW: 0, apL: 0, games: 0, pf: 0, apps: 0, titles: 0, finals: 0, equity: 0, bonus: 0,
       });
       const result = fin[id];
-      if (result === "live" && !liveOdds) throw new Error(`${season.season} is in progress but no live title odds were given`);
+      let eq, live = null;
+      if (result === "live") {
+        const dist = liveDist?.[id];
+        if (!dist) throw new Error(`${season.season}: roster ${id} is still alive but no finishing odds were given`);
+        eq = expectedEquity(dist, season.playoffTeams);
+        const reachable = dist.map((p, i) => (p > 0 ? placeEquity(i + 1, season.playoffTeams) : null)).filter((x) => x !== null);
+        live = { title: dist[0] / 100, floor: Math.min(...reachable), ceiling: Math.max(...reachable) };
+      } else eq = equityFor(result, season.playoffTeams);
       const apPct = ap[id].w / (ap[id].w + ap[id].l);
-      const eq = result === "live" ? (liveOdds[id] ?? 0) : equityFor(result, season.playoffTeams);
       const bonus = (apPct - 0.5) * AP_WEIGHT;
       t.seasons.push({
         season: season.season, w: r.wins, l: r.losses, pf: r.pf, apW: ap[id].w, apL: ap[id].l, apPct,
-        expW: ap[id].w / opponents, result, eq, bonus, liveOdds: result === "live" ? (liveOdds[id] ?? 0) : null,
+        expW: ap[id].w / opponents, result, eq, bonus, liveOdds: live?.title ?? null, live,
       });
       t.wins += r.wins; t.losses += r.losses; t.pf += r.pf;
       t.apW += ap[id].w; t.apL += ap[id].l; t.games += r.wins + r.losses + r.ties;
@@ -109,10 +142,10 @@ export function score(seasons, { liveOdds = null, names = {}, teams = {} } = {})
   rows.forEach((t, i) => {
     t.rank = i + 1;
     t.alt = Object.fromEntries(Object.entries(alt).map(([k, v]) => [k, v[t.rid]]));
-    const live = t.seasons.find((s) => s.result === "live");
-    if (live) {
-      const base = t.score - live.eq;
-      t.swing = { odds: live.liveOdds, floor: base + 1 / seasons.at(-1).playoffTeams, ceiling: base + 1 };
+    const s = t.seasons.find((x) => x.live);
+    if (s) {
+      const base = t.score - s.eq;
+      t.swing = { odds: s.live.title, floor: base + s.live.floor, ceiling: base + s.live.ceiling };
     }
   });
   // Best rank reachable with a title, every other live team at its floor.
@@ -146,7 +179,7 @@ export function notes(rows, { seasonCount, live }) {
     const floor = first.swing?.floor ?? first.score;
     const bestOther = Math.max(...rows.slice(1).map((t) => t.swing?.ceiling ?? t.score));
     lead += floor > bestOther
-      ? `, and nothing this postseason can change that.</b> ${first.name}'s floor after a first-round exit is ${floor.toFixed(2)}; the best anyone else can reach by winning this year's title is ${bestOther.toFixed(2)}.`
+      ? `, and nothing this postseason can change that.</b> ${first.swing ? `${first.name}'s floor, going out in the next round, is` : `${first.name}'s score is settled at`} ${floor.toFixed(2)}; the best anyone else can reach by winning this year's title is ${bestOther.toFixed(2)}.`
       : `, but this postseason can still change that.</b>`;
   } else lead += ".</b>";
   if (everyYear.length === 1 && everyYear[0] === first) lead += ` ${first.name} is the only manager to make the playoffs in all ${seasonCount} seasons.`;

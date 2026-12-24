@@ -3,3 +3,7 @@
 dist/
 node_modules/
 context/
+
+# Local season pages, kept out of git until they are published at season's end.
+/DKEnasty All-Time Rankings.html
+/DKEnasty Team Values.html

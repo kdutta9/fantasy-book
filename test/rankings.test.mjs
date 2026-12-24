@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readJson } from "../scripts/lib/json.mjs";
 import * as P from "../scripts/lib/paths.mjs";
-import { allPlay, equityFor, finishes, score } from "../scripts/lib/rankings.mjs";
+import { allPlay, equityFor, expectedEquity, finishes, placeEquity, roundsPlayed, score } from "../scripts/lib/rankings.mjs";
 
 const file = (season) => P.leagueHistoryFile("dkenasty", season);
 const have = [2024, 2025].every((s) => existsSync(file(s)));
@@ -48,7 +48,26 @@ test("a completed season's title equity sums to the stage values", () => {
   assert.equal(equityFor("r1", 6), 1 / 6);
 });
 
-test("a season in progress cannot be scored without live odds", { skip: !have }, () => {
-  const live = { ...readJson(file(2025)), status: "in_season" };
-  assert.throws(() => score([live]), /no live title odds/);
+test("a team still alive cannot be scored without finishing odds", { skip: !have }, () => {
+  const season = readJson(file(2025));
+  for (const m of season.winners) delete m.w;
+  assert.throws(() => score([season]), /no finishing odds/);
+});
+
+test("a half-played bracket settles the teams already out and leaves the rest live", { skip: !have }, () => {
+  const season = readJson(file(2025));
+  season.status = "in_season";
+  for (const m of season.winners) if (m.r > 1) delete m.w;
+  assert.equal(roundsPlayed(season), 1);
+  const f = finishes(season);
+  assert.equal(f[8], "r1"); // Garrett lost in round one
+  assert.equal(f[5], "r1");
+  assert.deepEqual([3, 2, 6, 10].map((id) => f[id]), ["live", "live", "live", "live"]);
+});
+
+test("expected equity: a certain place is worth that place, and a live team beats its floor", () => {
+  assert.equal(expectedEquity([100, 0, 0, 0, 0, 0], 6), 1);
+  assert.equal(expectedEquity([0, 0, 0, 0, 100, 0], 6), 1 / 6);
+  // Before round one, even a 2.7% title shot is worth more than the 1/6 it has banked.
+  assert.ok(expectedEquity([2.7, 4, 6, 8.6, 29.7, 49], 6) > placeEquity(6, 6));
 });

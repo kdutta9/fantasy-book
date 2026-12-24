@@ -93,7 +93,7 @@ tr.top .rank{color:var(--accent)}
     </div>
     <div id="swing-wrap">
       <h2>What this postseason can change</h2>
-      <p class="sub" style="margin-top:0">Each __LIVE_SEASON__ playoff team's score after a first-round exit and after a title. Every other score is final.</p>
+      <p class="sub" style="margin-top:0">Each team still alive: its score if it goes out in the next round, and if it wins the title. Every other score is final.</p>
       <div class="card">
         <table class="alt" id="swing">
           <thead><tr><th>Manager</th><th class="r">Title odds</th><th class="r">Floor</th><th class="r">If champion</th><th class="r">Best rank</th></tr></thead>
@@ -118,7 +118,7 @@ tr.top .rank{color:var(--accent)}
     <h2>How it's scored</h2>
     <div class="card notes">
       <p><b>Title equity per season.</b> Champion 1.0 · lost the final 0.5 · lost a semifinal 0.25 · lost in round one 1/__PLAYOFF_TEAMS__ · missed the playoffs 0. Each number is roughly a team's share of the pot at the point it went out, treating every playoff game as a coin flip. A bye team that loses its semifinal gets 0.25, the same as a team that won a round-one game and then lost. The third-place game is ignored.</p>
-      <p id="live-method"><b>__LIVE_SEASON__.</b> The playoffs had started when this was built, so each team's __LIVE_SEASON__ entry is its championship probability from the week __LIVE_WEEK__ sheet. Byes and seeding are already priced in. Teams that missed the playoffs score 0.</p>
+      <p id="live-method"><b>__LIVE_SEASON__.</b> The playoffs were under way when this was built. A team already knocked out keeps the value of the stage it reached. A team still alive is scored at its expected equity: the week __LIVE_WEEK__ sheet's chance of each finishing place, times that place's value. Title odds alone can score a live team below the 1/__PLAYOFF_TEAMS__ every playoff team has already banked. Teams that missed the playoffs score 0.</p>
       <p><b>Regular-season bonus.</b> (all-play win % − .500) × 0.5 per season. All-play scores each week against every other team, so it removes schedule luck. It is kept small on purpose: a .700 all-play season earns +0.10, less than a single first-round exit.</p>
       <p><b>What this measures.</b> It is a résumé, not a skill rating. With three seasons and six playoff spots a year, one title moves a team more than everything else combined. That suits a winner-take-all league, but it also means the order can change quickly.</p>
     </div>
@@ -139,13 +139,13 @@ const S = DATA.state;
 const colorOf = Object.fromEntries(DATA.seasons.map((y, i) => [y, S.live && y === S.live.season ? 'var(--live)' : `var(--c${i % 5})`]));
 const span3 = DATA.seasons.length > 1 ? `${DATA.seasons[0]}–${DATA.seasons.at(-1)}` : `${DATA.seasons[0]}`;
 const last = DATA.seasons.at(-1);
-document.getElementById('kicker').textContent = `${DATA.league} · ${span3} · ${S.live ? `Before the ${last} playoffs` : `Through the ${last} final`}`;
+document.getElementById('kicker').textContent = `${DATA.league} · ${span3} · ${!S.live ? `Through the ${last} final` : S.live.roundsPlayed ? `After ${last} playoff round ${S.live.roundsPlayed}` : `Before the ${last} playoffs`}`;
 document.getElementById('lede').textContent =
   `The league pays one seat, so each team gets credit for how much of a title it had reached. A ring is 1.0, a lost final 0.5, a lost semifinal 0.25 (third place counts no more than fourth) and a first-round exit 1/${S.playoffTeams}.` +
-  (S.live ? ` For ${S.live.season}, still in progress, each team's title odds from the week ${S.live.week} book stand in for its finish.` : '') +
+  (S.live ? ` For ${S.live.season}, still in progress, a team that has been knocked out keeps its stage, and a team still alive is scored at its expected finish from the week ${S.live.week} book.` : '') +
   ` Regular-season play adds a small tiebreaker based on all-play record.`;
 document.getElementById('legend').innerHTML = DATA.seasons.map((y, i) =>
-  `<span><i style="background:${colorOf[y]}"></i>${y}${i === 0 ? ' title equity' : ''}${S.live && y === S.live.season ? ' (live title odds)' : ''}</span>`).join('') +
+  `<span><i style="background:${colorOf[y]}"></i>${y}${i === 0 ? ' title equity' : ''}${S.live && y === S.live.season ? ' (expected, still live)' : ''}</span>`).join('') +
   `<span><i style="background:var(--bonus)"></i>Regular-season bonus</span><span><i style="background:var(--neg);opacity:.55"></i>Below-.500 all-play penalty</span>`;
 document.getElementById('season-head').textContent = DATA.seasons.join(' · ');
 if (!S.live) { const sw = document.getElementById('swing-wrap'); sw.parentElement.style.gridTemplateColumns = '1fr'; sw.remove(); document.getElementById('live-method').remove(); }
