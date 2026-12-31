@@ -3,6 +3,8 @@
 // only its own sheet (prose-no-cross-league). Everything settles this week, so
 // one field of player draws prices every line; see lib.mjs.
 //
+// Repriced 2026-12-31 with McCaffrey out (w17.overrides.json); his lines came down.
+//
 // Days, off Sleeper's schedule: Thu 12-31 BAL@CIN · nothing on New Year's Day ·
 // Sat 1-2 WAS@JAX, KC@LAC · Mon 1-4 HOU@GB · everything else Sunday.
 //
@@ -66,7 +68,7 @@ const RUN = {
           ["SEVEN: Fonck, who went 7-7, wins by 7 or more", pr((i) => gap(FONCK, ARNST, i) >= 7)],
           ["SIX: six Kobe starters score 15 or more, a week late", pr((i) => kobe.filter((n) => pts(n)[i] >= 15).length >= 6)],
           ["FIVE: Kobe finishes fourth and collects $5.31", pr(beat(PROZAN, KOBE))],
-          ["FOUR: all four underdogs win", pr((i) => beat(FONCK, ARNST)(i) && beat(PROZAN, KOBE)(i) && beat(HUNTER, BURNES)(i) && beat(OANTA, CHRIS)(i))],
+          ["FOUR: all four underdogs win", pr((i) => beat(ARNST, FONCK)(i) && beat(PROZAN, KOBE)(i) && beat(HUNTER, BURNES)(i) && beat(OANTA, CHRIS)(i))],
           ["THREE: the final is decided by 3 or fewer", near(ARNST, FONCK, 3)],
           ["TWO: both finalists score 150", pr((i) => s[ARNST][i] >= 150 && s[FONCK][i] >= 150)],
           ["ONE: a finalist wins by less than a point again", near(ARNST, FONCK, 0.99)],
@@ -81,7 +83,6 @@ const RUN = {
           ["Perine outscores Brian Robinson, who has his spot as of Wednesday", pr((i) => pts("Samaje Perine")[i] > pts("Brian Robinson Jr.")[i])],
           ["Kenneth Walker outscores Ameer Abdullah, who has his spot as of forever", pr((i) => pts("Kenneth Walker III")[i] > pts("Ameer Abdullah")[i])],
           ["Arnst congratulates somebody before the games are over, a third straight week", JUDGMENT.arnstCongratulates, J],
-          ["Christian McCaffrey, 9.7 last week, goes to the gym: 25 points", pr((i) => pts("Christian McCaffrey")[i] >= 25)],
           ["Brock Purdy scores four times what he scored last week (4.64)", pr((i) => pts("Brock Purdy")[i] >= 18.56)],
         ],
         "Last Call at Bus Stop": [
@@ -121,8 +122,8 @@ const RUN = {
     const beat = (a, b) => (i) => s[a][i] > s[b][i];
     const gap = (a, b, i) => s[a][i] - s[b][i];
     const m = Object.fromEntries([KUNAL, ROHAN, CHRIS, ETHAN].map((r) => [r, columnSum(of(r, MON))]));
-    // Chris drafted all three in 2024 and has none of them.
-    const exes = (i) => pts("Christian McCaffrey")[i] + pts("Trey McBride")[i] + pts("Christian Watson")[i];
+    // Chris drafted McCaffrey, McBride and Watson in 2024. McCaffrey is out (12-31).
+    const exes = (i) => pts("Trey McBride")[i] + pts("Christian Watson")[i];
     const pre = (a, b, i) => gap(a, b, i) - m[a][i] + m[b][i];
     print({
       id: "dkenasty", worst: f.worst, script: SCRIPT,
@@ -135,7 +136,6 @@ const RUN = {
           ["Kunal wins by 46.38, like he did in week 11", pr((i) => gap(KUNAL, ROHAN, i) >= 46.38)],
           ["The final is decided by 5 or fewer", pr((i) => Math.abs(gap(KUNAL, ROHAN, i)) <= 5)],
           ["Josh Allen outscores Trevor Lawrence by 10", pr((i) => pts("Josh Allen")[i] - pts("Trevor Lawrence")[i] >= 10)],
-          ["McCaffrey outscores Bijan", pr((i) => pts("Christian McCaffrey")[i] > pts("Bijan Robinson")[i])],
           ["Bijan and London, both back, combine for 40", pr((i) => pts("Bijan Robinson")[i] + pts("Drake London")[i] >= 40)],
           ["Both finalists score 150", pr((i) => s[KUNAL][i] >= 150 && s[ROHAN][i] >= 150)],
         ],
@@ -154,8 +154,8 @@ const RUN = {
           ["Chris leads by 20 or more on Sunday night and runs the mile anyway", pr((i) => pre(CHRIS, ETHAN, i) >= 20 && gap(ETHAN, CHRIS, i) > 0)],
           ["Either man loses by 20 or more, no appeal", pr((i) => Math.abs(gap(ETHAN, CHRIS, i)) >= 20)],
           ["Chris loses by 53.44 again, the week-10 score", pr((i) => gap(ETHAN, CHRIS, i) >= 53.44)],
-          ["The three exes, McCaffrey, McBride and Watson, combine for 60", pr((i) => exes(i) >= 60)],
-          ["The three exes outscore Chris's top three, Mendoza, Javonte Williams and Charbonnet", pr((i) => exes(i) > pts("Fernando Mendoza")[i] + pts("Javonte Williams")[i] + pts("Zach Charbonnet")[i])],
+          ["The two exes still playing, McBride and Watson, combine for 40", pr((i) => exes(i) >= 40)],
+          ["The two exes outscore Chris's top two, Mendoza and Javonte Williams", pr((i) => exes(i) > pts("Fernando Mendoza")[i] + pts("Javonte Williams")[i])],
           ["Hung jury: decided by 3 or fewer", pr((i) => Math.abs(gap(ETHAN, CHRIS, i)) <= 3)],
           ["Chris scores 100, for the fifth time all year", pr((i) => s[CHRIS][i] >= 100)],
           ["Chris has the lowest score of the eight teams still playing", pr((i) => live.every((r) => r === CHRIS || s[r][i] > s[CHRIS][i]))],
@@ -174,13 +174,12 @@ const RUN = {
           ["Chris loses, and the waivers are mentioned by name", JUDGMENT.chrisWaivers * pr(beat(ETHAN, CHRIS)), J],
         ],
         "The Gym on January 1": [
-          ["Christian McCaffrey (9.7 last week) scores 25", pr((i) => pts("Christian McCaffrey")[i] >= 25)],
           ["Brock Purdy (4.64) scores 25", pr((i) => pts("Brock Purdy")[i] >= 25)],
           ["Trey McBride (4.2) outscores Juwan Johnson this time", pr((i) => pts("Trey McBride")[i] > pts("Juwan Johnson")[i])],
           ["George Kittle (4.7) scores 15", pr((i) => pts("George Kittle")[i] >= 15)],
           ["Derrick Henry (0.4) scores 10", pr((i) => pts("Derrick Henry")[i] >= 10)],
           ["Parker Washington (1.4) scores 8.2, the exact value of the call", pr((i) => pts("Parker Washington")[i] >= 8.2)],
-          ["All six of them score 10. The gym is packed", pr((i) => ["Christian McCaffrey", "Brock Purdy", "Trey McBride", "George Kittle", "Derrick Henry", "Parker Washington"].every((n) => pts(n)[i] >= 10))],
+          ["All five of them score 10. The gym is packed", pr((i) => ["Brock Purdy", "Trey McBride", "George Kittle", "Derrick Henry", "Parker Washington"].every((n) => pts(n)[i] >= 10))],
         ],
         "Your New Year's Schedule": [
           ["New Year's Eve: Evan McPherson kicks Rohan off with 10", pr((i) => pts("Evan McPherson")[i] >= 10)],
@@ -188,7 +187,6 @@ const RUN = {
           ["Saturday: Trevor Lawrence gives the house 20", pr((i) => pts("Trevor Lawrence")[i] >= 20)],
           ["Sunday: Josh Allen scores 30 for Rohan", pr((i) => pts("Josh Allen")[i] >= 30)],
           ["Sunday: James Cook, on Allen's own team, outscores him for the house", pr((i) => pts("James Cook III")[i] > pts("Josh Allen")[i])],
-          ["Sunday: the 49ers defence and McCaffrey give the house 40", pr((i) => pts("San Francisco 49ers")[i] + pts("Christian McCaffrey")[i] >= 40)],
         ],
       },
     });

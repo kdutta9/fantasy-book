@@ -8,7 +8,7 @@
 // that settles by itself, which the final week does: no later round to simulate.
 // NOT a builder input.
 
-import { readJson } from "../lib/json.mjs";
+import { readJson, readJsonIf } from "../lib/json.mjs";
 import * as P from "../lib/paths.mjs";
 import { price } from "../lib/pricing.mjs";
 import { drawScore, mulberry32 } from "../lib/rng.mjs";
@@ -18,7 +18,10 @@ export function field({ league, week, sims, seed, extras = [] }) {
   const sheet = readJson(P.bookFile(league, week));
   const snap = readJson(P.leagueWeekFile(league, week));
   const players = readJson(P.playersFile(snap.playersDate));
-  const proj = readJson(P.projFile(snap.season, week));
+  // Same fold-in as build-book.mjs, so a scratch prices the same in both.
+  const overrides = readJsonIf(P.projOverridesFile(snap.season, week), {});
+  const proj = { ...readJson(P.projFile(snap.season, week)) };
+  for (const id in overrides) proj[id] = overrides[id].stats;
   const variance = readJson(P.configPath("variance.json"));
   const rng = mulberry32(seed);
   const col = {};
