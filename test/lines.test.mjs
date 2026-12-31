@@ -141,7 +141,9 @@ for (const leagueId of allLeagueIds()) {
 
     test(`${leagueId} w${week}: the punishment market is a complete field`, () => {
       const rows = book.punishment.weekly.rows;
-      assert.equal(rows.length, book.lineups.length, "every seat must be a runner for low scorer");
+      // From week 17 a seat with no game is not in the field; weeks before that were posted with everybody.
+      const expected = week >= 17 ? book.matchups.flatMap((m) => [m.a.rosterId, m.b.rosterId]) : book.lineups.map((l) => l.rosterId);
+      assert.deepEqual(rows.map((r) => r.rosterId).sort(), expected.sort(), "every seat in the field must be a runner for low scorer");
       const total = rows.reduce((sum, r) => sum + r.pct, 0);
       assert.ok(Math.abs(total - 100) < 0.5, `low-scorer probabilities sum to ${total}%`);
     });

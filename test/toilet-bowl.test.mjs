@@ -3,7 +3,7 @@
 // seeds take the byes, so ANY seat that misses the playoffs can finish last.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { playToiletBowl } from "../scripts/season.mjs";
+import { playBracket, playToiletBowl } from "../scripts/season.mjs";
 
 // rounds[r][team] is team's score in ladder round r; positions are team ids.
 const rounds = (scores) => [0, 1, 2].map(() => Float64Array.from(scores));
@@ -32,4 +32,11 @@ test("four seats: the two round-one losers play for last", () => {
   const finish = playToiletBowl([0, 1, 2, 3], rounds([5, 10, 60, 70]));
   assert.equal(finish.at(-1), 0);
   assert.equal(finish.at(-2), 1);
+});
+
+test("the 5th-place game settles on the round it is played in", () => {
+  // Seeds 5 (4) and 6 (5) lose round one, then swap form between rounds two and three.
+  const played = [[90, 80, 70, 60, 10, 5], [90, 80, 70, 60, 5, 10], [90, 80, 70, 60, 10, 5]].map((r) => Float64Array.from(r));
+  assert.deepEqual(playBracket([0, 1, 2, 3, 4, 5], played, 1, 1).slice(4), [5, 4]);
+  assert.deepEqual(playBracket([0, 1, 2, 3, 4, 5], played, 1, 2).slice(4), [4, 5]);
 });

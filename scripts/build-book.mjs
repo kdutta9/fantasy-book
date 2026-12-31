@@ -53,6 +53,14 @@ const ROS_FROM_WEEKLY_SINCE_WEEK = 9;
 // bye), not the winners-advance ladder every sheet through week 12 was posted on.
 // Kunal caught it in week 13 (2026-12-02); weeks 1–12 keep the prices they posted.
 const TOILET_BOWL_SINCE_WEEK = 13;
+// The 5th- and 7th-place games are played in the semifinal week, so from the
+// final week they are banked results. Weeks 1–16 were posted simulating them in
+// the last round and keep their standings.
+const FIFTH_PLACE_PLAYED_SINCE_WEEK = 17;
+// A seat with no game can't sing, pick or place the parlay (Kunal, 2026-12-30),
+// which is how settle.mjs already graded week 15. That week was posted with
+// every seat in the field and keeps it; every seat had a game in the others.
+const PUNISH_ONLY_SEATS_PLAYING_SINCE_WEEK = 17;
 
 // `onSeason` is for scripts/props only: it sees every simulated season and
 // changes nothing the sheet prints. Never pass it from the pipeline.
@@ -158,12 +166,16 @@ export function buildBook({ leagueId, week, sims = SIMS, onSeason = null }) {
     bracket,
     playoffTeams: league.settings.playoff_teams,
     playoffRound,
+    fifthRound: week >= FIFTH_PLACE_PLAYED_SINCE_WEEK ? 1 : 2,
     playedRounds,
     onSeason,
     sims,
     seed,
   });
-  const tally = tallyExtremes(rosterIds, scores, sims);
+  const playing = new Set(pairings.flat());
+  const punishable =
+    week >= PUNISH_ONLY_SEATS_PLAYING_SINCE_WEEK ? rosterIds.filter((id) => playing.has(id)) : rosterIds;
+  const tally = tallyExtremes(punishable, scores, sims);
 
   const resolve = seatResolver(config, users, week);
   const ownerOf = new Map(rosters.map((r) => [r.roster_id, r.owner_id]));
@@ -240,11 +252,15 @@ export function buildBook({ leagueId, week, sims = SIMS, onSeason = null }) {
     })),
     // What a typical remaining week looks like for each seat — the input the
     // futures board is priced off, printed so it can be checked rather than
-    // taken on faith.
-    restOfSeason: rosterIds.map((id) => ({
-      ...seatOf(id),
-      projected: Math.round(restLineups.get(id).reduce((sum, p) => sum + p.mu, 0) * 10) / 10,
-    })),
+    // taken on faith. The final week has no later week to project.
+    ...(Object.keys(perGame).length
+      ? {
+          restOfSeason: rosterIds.map((id) => ({
+            ...seatOf(id),
+            projected: Math.round(restLineups.get(id).reduce((sum, p) => sum + p.mu, 0) * 10) / 10,
+          })),
+        }
+      : {}),
     // The Crossover was retired after week 1, so from week 2 on no sheet carries
     // the per-seat block it used to read. Week 1's sheets were posted with it and
     // stay exactly as posted — removing a key from a frozen artifact is still

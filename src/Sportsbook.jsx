@@ -5,12 +5,16 @@ import Futures from "./Futures";
 import Settled from "./Settled";
 import { Markdown } from "./markdown";
 import Christmas from "./Christmas";
+import NewYear from "./NewYear";
 import { latestTheme, loadNote, matchupNote, slot } from "./notes";
 
 // `?book=<id>` → that league's sheet, `?book` → the lobby. This view only
 // renders the JSON; every number on it was priced by scripts/build-book.mjs from
 // committed inputs and a fixed seed. Chrome, panels and price styling are ported
 // from ../worldcup src/Sportsbook.jsx.
+
+// `theme:` in a note's frontmatter → its dressing. The name is also the CSS class.
+const THEMES = { christmas: Christmas, newyear: NewYear };
 
 export default function Sportsbook({ bookId, week, view }) {
   const [state, setState] = useState({ status: "loading" });
@@ -40,14 +44,14 @@ export default function Sportsbook({ bookId, week, view }) {
   // A week can dress the page through its note; the lobby wears the newest one.
   const open = state.sheets?.[cur];
   const theme = bookId ? open && loadNote(open.id, open.week)?.meta.theme : latestTheme();
-  const christmas = theme === "christmas";
+  const Dressing = THEMES[theme];
 
   return (
-    <div className={christmas ? "book-root christmas" : "book-root"}>
+    <div className={Dressing ? `book-root ${theme}` : "book-root"}>
       <div className="bk-backbar">
         <a className="bk-back" href="?book">← The lobby</a>
       </div>
-      {christmas && <Christmas />}
+      {Dressing && <Dressing />}
       <div className="book-wrap">
         {state.status === "loading" && <p className="state-msg">Opening the book…</p>}
         {state.status === "error" && (

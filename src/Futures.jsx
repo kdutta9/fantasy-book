@@ -84,7 +84,7 @@ function Ladder({ rows, prevRows, compact }) {
           <span className="fb-runner-pct">{r.pct}%</span>
           <span className="bk-line-right">
             <PriceMove now={r.price} was={prevRows?.find((p) => p.rosterId === r.rosterId)?.price} />
-            <span className="bk-price">{r.price ?? "OFF"}</span>
+            <span className="bk-price">{r.pct === 100 ? "SETTLED" : r.price ?? "OFF"}</span>
           </span>
         </div>
       ))}

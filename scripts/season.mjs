@@ -65,8 +65,8 @@ function playFour(seeds, rounds, sign = 1) {
   return [first, second, third, fourth];
 }
 
-const playLadder = (seeds, rounds, sign = 1) =>
-  seeds.length === 6 ? playBracket(seeds, rounds, sign) : playFour(seeds, rounds, sign);
+const playLadder = (seeds, rounds, sign = 1, fifthRound = 2) =>
+  seeds.length === 6 ? playBracket(seeds, rounds, sign, fifthRound) : playFour(seeds, rounds, sign);
 
 // Sleeper's TOILET BOWL, which is what all three leagues' last-place punishments
 // actually settle on (Kunal, 2026-12-02). It is the same bracket turned upside
@@ -76,9 +76,14 @@ const playLadder = (seeds, rounds, sign = 1) =>
 // 7v10 and 8v9, losers meet 12 and 11, and the loser of the final is last; a 7
 // seed has to lose three straight to get there. Four seats: 7v10 and 8v9, losers
 // play for last. Returned best-to-worst like playLadder, so places 7… line up.
-export const playToiletBowl = (seeds, rounds) => playLadder([...seeds].reverse(), rounds, -1).reverse();
+export const playToiletBowl = (seeds, rounds, fifthRound = 2) =>
+  playLadder([...seeds].reverse(), rounds, -1, fifthRound).reverse();
 
-function playBracket(seeds, rounds, sign = 1) {
+// `fifthRound` is the round the 5th-place game (and the toilet bowl's mirror of
+// it, 7th) is played in. Sleeper plays it in the semifinal week. Every sheet
+// through week 16 simulated it in the last one, which moved no market until week
+// 17, when the game was over and the standings still had it live.
+export function playBracket(seeds, rounds, sign = 1, fifthRound = 2) {
   const beats = (round, a, b) => (sign * rounds[round][a] >= sign * rounds[round][b] ? [a, b] : [b, a]);
   const [w36, l36] = beats(0, seeds[2], seeds[5]);
   const [w45, l45] = beats(0, seeds[3], seeds[4]);
@@ -86,7 +91,7 @@ function playBracket(seeds, rounds, sign = 1) {
   const [wSecond, lSecond] = beats(1, seeds[1], w36);
   const [first, second] = beats(2, wTop, wSecond);
   const [third, fourth] = beats(2, lTop, lSecond);
-  const [fifth, sixth] = beats(2, l36, l45);
+  const [fifth, sixth] = beats(fifthRound, l36, l45);
   return [first, second, third, fourth, fifth, sixth];
 }
 
@@ -124,6 +129,7 @@ export function simulateSeason({
   bracket,
   playoffTeams,
   playoffRound = null, // 0-indexed round being previewed, from the first playoff week; null before
+  fifthRound = 2, // 0-indexed round the 5th-place games are played in
   playedRounds = [], // roster_id → real points, one Map per playoff round already played
   onSeason = null, // props only: (finish, rounds) per sim, positions not ids; buffers are reused
   sims,
@@ -211,8 +217,10 @@ export function simulateSeason({
       }
     }
     const finish = [
-      ...playBracket([...order.slice(0, 6)], playoffRounds),
-      ...(toiletBowl ? playToiletBowl : playLadder)([...order.slice(6)], playoffRounds),
+      ...playBracket([...order.slice(0, 6)], playoffRounds, 1, fifthRound),
+      ...(toiletBowl
+        ? playToiletBowl([...order.slice(6)], playoffRounds, fifthRound)
+        : playLadder([...order.slice(6)], playoffRounds)),
     ];
 
     if (onSeason) onSeason(finish, playoffRounds);

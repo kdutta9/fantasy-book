@@ -12,6 +12,8 @@ import { readJson } from "../scripts/lib/json.mjs";
 import * as P from "../scripts/lib/paths.mjs";
 import { allLeagueIds } from "../scripts/pull.mjs";
 
+const FINAL_WEEK = 17; // the last playoff round in all three leagues
+
 const weeksOf = (id) =>
   existsSync(P.bookDir(id))
     ? readdirSync(P.bookDir(id))
@@ -91,7 +93,9 @@ for (const leagueId of allLeagueIds()) {
       for (const seat of book.futures.winTotals) {
         assert.ok(seat.expected >= 0 && seat.expected <= book.meta.throughWeek, `${seat.team} expects ${seat.expected} wins`);
       }
-      for (const seat of book.restOfSeason) {
+      // The final playoff week has no rest of season, and only that week.
+      assert.equal(book.restOfSeason === undefined, week === FINAL_WEEK);
+      for (const seat of book.restOfSeason ?? []) {
         assert.ok(
           seat.projected > 85 && seat.projected < 170,
           `${seat.team} projects ${seat.projected} in a typical week — outside a believable full-PPR range`
